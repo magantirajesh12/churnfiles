@@ -1,0 +1,9 @@
+services:
+  - type: web
+    name: churnxai
+    runtime: docker
+    plan: free
+    healthCheckPath: /api/health
+    envVars:
+      - key: BASIC_AUTH_PASSWORD
+        sync: false
