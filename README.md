@@ -46,10 +46,8 @@ churnxai-render-files/
 cd churnxai-render-files
 pip install -r requirements-deploy.txt
 cd ml_backend
-python -m flask --app wsgi run --port 8000
-```
+https://churnxai-9k6e.onrender.com
 
-Open http://localhost:8000
 
 ## Limitations
 
