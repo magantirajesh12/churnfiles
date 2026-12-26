@@ -285,5 +285,31 @@ def predict():
         return jsonify(error='Prediction or explanation failed. See the Python terminal for details.'), 500
 
 
+@app.post('/api/predict-batch')
+def predict_batch():
+    if model is None or pre is None:
+        return jsonify(error='Saved XGBoost artifacts are unavailable. Check /api/health.'), 503
+    body = request.get_json(silent=True)
+    customers = body.get('customers') if isinstance(body, dict) else None
+    if not isinstance(customers, list) or not 1 <= len(customers) <= 100:
+        return jsonify(error='Send 1 to 100 customers per request.'), 400
+    rows = []
+    for index, payload in enumerate(customers):
+        try:
+            rows.append(customer_row(payload))
+        except ValueError as exc:
+            return jsonify(error=str(exc), index=index), 400
+    probabilities = model.predict_proba(pre.transform(pd.DataFrame(rows, columns=FEATURES)))[:, 1]
+    results = []
+    for payload, value in zip(customers, probabilities):
+        probability = float(value)
+        results.append({
+            'customerId': str(payload.get('customerId', payload.get('customerID', 'Customer'))),
+            'probability': probability,
+            'riskBand': 'Low' if probability < LOW else 'Medium' if probability <= HIGH else 'High'
+        })
+    return jsonify(results=results)
+
+
 if __name__ == '__main__':
     app.run(host='127.0.0.1', port=8001, debug=False)
